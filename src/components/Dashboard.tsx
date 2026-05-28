@@ -13,6 +13,11 @@ export const Dashboard: React.FC = () => {
 
   const handleCreateFolder = () => {
     if (!selectedDate) return;
+    const existing = folders.find(f => f.dateString === selectedDate);
+    if (existing) {
+      alert("A folder for this date already exists! Please select a different date.");
+      return;
+    }
     const [year, month, day] = selectedDate.split('-');
     const date = new Date(Number(year), Number(month) - 1, Number(day));
     addFolder(date);

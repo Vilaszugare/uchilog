@@ -33,7 +33,10 @@ const upload = multer({ storage });
 
 // Use the connection string provided by the user
 const connectionString = 'postgresql://postgres.owqawwhhuhzcuqjudjqx:ZugareVilas@aws-1-ap-south-1.pooler.supabase.com:6543/postgres';
-const pool = new Pool({ connectionString });
+const pool = new Pool({ 
+  connectionString,
+  ssl: { rejectUnauthorized: false }
+});
 
 app.use(cors());
 app.use(express.json());
