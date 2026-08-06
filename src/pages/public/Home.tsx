@@ -1,6 +1,87 @@
-import { Mail, Phone, Droplet, Zap, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { Mail, Phone, Droplet, Zap, ShieldCheck, Loader2 } from 'lucide-react';
 
 export const Home = () => {
+  const [loadingPayment, setLoadingPayment] = useState<number | null>(null);
+
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handlePayment = async (amount: number) => {
+    setLoadingPayment(amount);
+    const res = await loadRazorpayScript();
+
+    if (!res) {
+      alert("Razorpay SDK failed to load. Are you offline?");
+      setLoadingPayment(null);
+      return;
+    }
+
+    try {
+      const orderRes = await fetch("/api/payment/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount }),
+      });
+      const order = await orderRes.json();
+
+      if (order.error) {
+        alert("Failed to create order");
+        setLoadingPayment(null);
+        return;
+      }
+
+      const options = {
+        key: "rzp_test_TMNPqXZ0HkYGh1",
+        amount: order.amount,
+        currency: order.currency,
+        name: "Pokety Juice",
+        description: amount === 19 ? "Single Glass" : "Double Glass",
+        order_id: order.id,
+        handler: async function (response: any) {
+          const verifyRes = await fetch("/api/payment/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(response),
+          });
+          const verifyData = await verifyRes.json();
+          if (verifyRes.ok) {
+            alert("Payment successful! Juice is dispensing...");
+          } else {
+            alert("Payment verification failed: " + verifyData.message);
+          }
+        },
+        prefill: {
+          name: "John Doe",
+          email: "john@example.com",
+          contact: "9999999999",
+        },
+        theme: {
+          color: "#f97316",
+        },
+        modal: {
+          ondismiss: function() {
+            setLoadingPayment(null);
+          }
+        }
+      };
+
+      const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.open();
+    } catch (err) {
+      console.error(err);
+      alert("Payment failed!");
+      setLoadingPayment(null);
+    }
+  };
+
   return (
     <div>
       {/* Hero Section */}
@@ -100,7 +181,15 @@ export const Home = () => {
                   Dynamic QR payment
                 </li>
               </ul>
-              <div className="text-orange-500 font-semibold">Available at all machines</div>
+              <div className="text-orange-500 font-semibold mb-6">Available at all machines</div>
+              <button 
+                onClick={() => handlePayment(19)}
+                disabled={loadingPayment === 19}
+                className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white font-bold py-4 rounded-2xl transition-all flex justify-center items-center gap-2"
+              >
+                {loadingPayment === 19 ? <Loader2 className="animate-spin w-5 h-5" /> : null}
+                Pay ₹19 Now
+              </button>
             </div>
 
             {/* Pricing Card 2 */}
@@ -127,7 +216,15 @@ export const Home = () => {
                   One quick scan for both
                 </li>
               </ul>
-              <div className="text-orange-400 font-semibold">Available at all machines</div>
+              <div className="text-orange-400 font-semibold mb-6">Available at all machines</div>
+              <button 
+                onClick={() => handlePayment(28)}
+                disabled={loadingPayment === 28}
+                className="w-full bg-white text-orange-600 hover:bg-gray-100 disabled:opacity-50 font-bold py-4 rounded-2xl transition-all flex justify-center items-center gap-2"
+              >
+                {loadingPayment === 28 ? <Loader2 className="animate-spin w-5 h-5" /> : null}
+                Pay ₹28 Now
+              </button>
             </div>
           </div>
         </div>
